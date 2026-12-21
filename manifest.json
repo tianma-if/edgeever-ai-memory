@@ -1,0 +1,204 @@
+{
+  "type": "plugin",
+  "id": "org.edgeever.plugins.ai-memory",
+  "name": "EdgeEver AI Memory",
+  "version": "0.1.0",
+  "apiVersion": "2",
+  "settingsUi": "host",
+  "description": "Scans local Claude Code, Codex, and Antigravity sessions daily and consolidates durable insights into a single Markdown memory note in EdgeEver.",
+  "locales": {
+    "zh-CN": {
+      "name": "EdgeEver AI 记忆",
+      "description": "每日自动扫描本机 Claude Code、Codex 与 Antigravity 会话记录，并整合提纯为 EdgeEver 中的单篇 Markdown 长期记忆笔记。"
+    }
+  },
+  "author": "tianma-if",
+  "entry": "./main.js",
+  "platforms": ["desktop"],
+  "settings": {
+    "fields": [
+      {
+        "key": "sources.claude-code",
+        "type": "boolean",
+        "label": "Scan Claude Code sessions",
+        "description": "Read-only scan of ~/.claude/projects JSONL sessions.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "扫描 Claude Code 会话",
+            "description": "只读扫描 ~/.claude/projects 下的 JSONL 会话记录。"
+          }
+        }
+      },
+      {
+        "key": "sources.codex",
+        "type": "boolean",
+        "label": "Scan Codex sessions",
+        "description": "Read-only scan of ~/.codex/sessions JSONL and compressed archives.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "扫描 Codex 会话",
+            "description": "只读扫描 ~/.codex/sessions 下的 JSONL 及压缩归档记录。"
+          }
+        }
+      },
+      {
+        "key": "sources.antigravity",
+        "type": "boolean",
+        "label": "Scan Antigravity sessions",
+        "description": "Read-only scan of ~/.gemini/antigravity/brain transcript logs.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "扫描 Antigravity 会话",
+            "description": "只读扫描 ~/.gemini/antigravity/brain 下的会话日志。"
+          }
+        }
+      },
+      {
+        "key": "memory.auto-enabled",
+        "type": "boolean",
+        "label": "Auto-sync daily (uses AI tokens)",
+        "description": "Automatically scan new local agent sessions and update the memory note once per day.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "每日自动整合记忆（消耗 AI Token）",
+            "description": "按设定时间每天自动扫描新增本机 Agent 会话并更新记忆笔记。"
+          }
+        }
+      },
+      {
+        "key": "memory.sync-time",
+        "type": "select",
+        "label": "Daily sync time (local timezone)",
+        "required": true,
+        "default": "23:00",
+        "options": [
+          { "value": "00:00", "label": "00:00" },
+          { "value": "01:00", "label": "01:00" },
+          { "value": "02:00", "label": "02:00" },
+          { "value": "03:00", "label": "03:00" },
+          { "value": "04:00", "label": "04:00" },
+          { "value": "05:00", "label": "05:00" },
+          { "value": "06:00", "label": "06:00" },
+          { "value": "07:00", "label": "07:00" },
+          { "value": "08:00", "label": "08:00" },
+          { "value": "09:00", "label": "09:00" },
+          { "value": "10:00", "label": "10:00" },
+          { "value": "11:00", "label": "11:00" },
+          { "value": "12:00", "label": "12:00" },
+          { "value": "13:00", "label": "13:00" },
+          { "value": "14:00", "label": "14:00" },
+          { "value": "15:00", "label": "15:00" },
+          { "value": "16:00", "label": "16:00" },
+          { "value": "17:00", "label": "17:00" },
+          { "value": "18:00", "label": "18:00" },
+          { "value": "19:00", "label": "19:00" },
+          { "value": "20:00", "label": "20:00" },
+          { "value": "21:00", "label": "21:00" },
+          { "value": "22:00", "label": "22:00" },
+          { "value": "23:00", "label": "23:00" }
+        ],
+        "locales": {
+          "zh-CN": {
+            "label": "每日自动整合时间（设备时区）"
+          }
+        }
+      },
+      {
+        "key": "memory.notebook-name",
+        "type": "text",
+        "label": "Target notebook name",
+        "description": "Created automatically if it does not exist yet.",
+        "default": "AI Memory",
+        "placeholder": "AI Memory",
+        "locales": {
+          "zh-CN": {
+            "label": "目标笔记本名称",
+            "description": "若不存在将自动创建该笔记本。",
+            "placeholder": "AI Memory"
+          }
+        }
+      },
+      {
+        "key": "memory.note-title",
+        "type": "text",
+        "label": "Memory note title",
+        "description": "Title of the single rolling Markdown memory note.",
+        "default": "AI Long-Term Memory",
+        "placeholder": "AI Long-Term Memory",
+        "locales": {
+          "zh-CN": {
+            "label": "记忆笔记标题",
+            "description": "持续滚动维护的单篇 Markdown 长期记忆笔记标题。",
+            "placeholder": "AI 长期记忆"
+          }
+        }
+      },
+      {
+        "key": "memory.language",
+        "type": "select",
+        "label": "Memory language",
+        "required": true,
+        "default": "zh-CN",
+        "options": [
+          { "value": "zh-CN", "label": "简体中文" },
+          { "value": "en", "label": "English" }
+        ],
+        "locales": {
+          "zh-CN": {
+            "label": "记忆输出语言"
+          }
+        }
+      },
+      {
+        "key": "memory.max-chars",
+        "type": "number",
+        "label": "Target character budget",
+        "description": "Keeps the rolling memory concise by pruning stale items.",
+        "default": 4000,
+        "min": 1500,
+        "max": 12000,
+        "step": 500,
+        "locales": {
+          "zh-CN": {
+            "label": "主记忆目标字数上限",
+            "description": "控制滚动记忆篇幅，超出时优先精炼合并并淘汰过时条目。"
+          }
+        }
+      },
+      {
+        "key": "memory.initial-lookback-hours",
+        "type": "number",
+        "label": "Initial lookback window (hours)",
+        "description": "Used on the first sync or when running a manual window rescan.",
+        "default": 24,
+        "min": 1,
+        "max": 168,
+        "step": 1,
+        "locales": {
+          "zh-CN": {
+            "label": "首次扫描回溯范围（小时）",
+            "description": "首次运行或手动重扫最近窗口时向前扫描的小时数。"
+          }
+        }
+      }
+    ]
+  },
+  "permissions": [
+    "agent-sessions:read",
+    "ai:generate",
+    "storage",
+    "notes:read",
+    "notes:write",
+    "metadata:read",
+    "metadata:write",
+    "schedules",
+    "ui:commands",
+    "ui:navigation",
+    "ui:panels",
+    "ui:notices"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "edgeever-ai-memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Automatically scans local Claude Code, Codex, and Antigravity sessions daily and consolidates them into one rolling Markdown memory note in EdgeEver.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "bun run typecheck && bun run test && bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.9",
+    "typescript": "^5.9.2"
+  }
+}

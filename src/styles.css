@@ -1,0 +1,117 @@
+.ee-mem-panel {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0;
+  color: var(--foreground, #2c2d30);
+}
+
+.ee-mem-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+}
+
+.ee-mem-card-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground, #6b7280);
+}
+
+.ee-mem-status {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.ee-mem-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted-foreground, #6b7280);
+}
+
+.ee-mem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ee-mem-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--border, #d4d4d8);
+  border-radius: 7px;
+  background: var(--secondary, #f4f4f5);
+  color: var(--foreground, #27272a);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ee-mem-btn:hover:not(:disabled) {
+  background: var(--accent, #e4e4e7);
+}
+
+.ee-mem-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ee-mem-sources {
+  display: grid;
+  gap: 8px;
+}
+
+.ee-mem-source {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 8px;
+  background: var(--muted, #fafafa);
+}
+
+.ee-mem-source-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ee-mem-source-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ee-mem-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--secondary, #ececef);
+  color: var(--muted-foreground, #71717a);
+}
+
+.ee-mem-pill.is-ready {
+  background: var(--primary, #3f3f46);
+  color: var(--primary-foreground, #fafafa);
+}
+
+.ee-mem-source-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted-foreground, #6b7280);
+}
+
+.ee-mem-empty {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground, #6b7280);
+}
