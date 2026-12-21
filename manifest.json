@@ -2,14 +2,14 @@
   "type": "plugin",
   "id": "org.edgeever.plugins.ai-memory",
   "name": "EdgeEver AI Memory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": "2",
   "settingsUi": "host",
-  "description": "Scans local Claude Code, Codex, and Antigravity sessions daily and consolidates durable insights into a single Markdown memory note in EdgeEver.",
+  "description": "Scans local Claude Code, Codex, and Antigravity sessions daily and maintains separate User Profile (USER) and Long-Term Memory (MEMORY) notes in EdgeEver.",
   "locales": {
     "zh-CN": {
       "name": "EdgeEver AI 记忆",
-      "description": "每日自动扫描本机 Claude Code、Codex 与 Antigravity 会话记录，并整合提纯为 EdgeEver 中的单篇 Markdown 长期记忆笔记。"
+      "description": "每日自动扫描本机 Claude Code、Codex 与 Antigravity 会话记录，分别维护「用户画像（USER）」与「长期记忆（MEMORY）」两篇 Markdown 笔记。"
     }
   },
   "author": "tianma-if",
@@ -60,12 +60,12 @@
         "key": "memory.auto-enabled",
         "type": "boolean",
         "label": "Auto-sync daily (uses AI tokens)",
-        "description": "Automatically scan new local agent sessions and update the memory note once per day.",
+        "description": "Automatically scan new local agent sessions and update USER / MEMORY notes once per day.",
         "default": true,
         "locales": {
           "zh-CN": {
             "label": "每日自动整合记忆（消耗 AI Token）",
-            "description": "按设定时间每天自动扫描新增本机 Agent 会话并更新记忆笔记。"
+            "description": "按设定时间每天自动扫描新增本机 Agent 会话并更新 USER 与 MEMORY 两篇笔记。"
           }
         }
       },
@@ -123,17 +123,64 @@
         }
       },
       {
+        "key": "user.note-title",
+        "type": "text",
+        "label": "User Profile note title (USER)",
+        "description": "Low-frequency profile note storing preferences, style, and collaboration rules.",
+        "default": "AI User Profile",
+        "placeholder": "AI User Profile",
+        "locales": {
+          "zh-CN": {
+            "label": "用户画像笔记标题（USER）",
+            "description": "低频更新的个人画像笔记，记录沟通偏好、技术习惯与协作规则。",
+            "placeholder": "AI 用户画像"
+          }
+        }
+      },
+      {
+        "key": "user.max-chars",
+        "type": "number",
+        "label": "User Profile character budget",
+        "description": "Dedicated budget so project notes never crowd out user preferences.",
+        "default": 1500,
+        "min": 800,
+        "max": 6000,
+        "step": 250,
+        "locales": {
+          "zh-CN": {
+            "label": "用户画像目标字数上限（USER）",
+            "description": "独立字数预算，避免高频项目记录挤占个人偏好。"
+          }
+        }
+      },
+      {
         "key": "memory.note-title",
         "type": "text",
-        "label": "Memory note title",
-        "description": "Title of the single rolling Markdown memory note.",
+        "label": "Long-Term Memory note title (MEMORY)",
+        "description": "Rolling note storing active projects, decisions, lessons learned, and open threads.",
         "default": "AI Long-Term Memory",
         "placeholder": "AI Long-Term Memory",
         "locales": {
           "zh-CN": {
-            "label": "记忆笔记标题",
-            "description": "持续滚动维护的单篇 Markdown 长期记忆笔记标题。",
+            "label": "长期记忆笔记标题（MEMORY）",
+            "description": "高频滚动维护的项目决策、踩坑经验与待跟进事项笔记。",
             "placeholder": "AI 长期记忆"
+          }
+        }
+      },
+      {
+        "key": "memory.max-chars",
+        "type": "number",
+        "label": "Long-Term Memory character budget",
+        "description": "Keeps project and experience memory concise by pruning stale items.",
+        "default": 4000,
+        "min": 1500,
+        "max": 12000,
+        "step": 500,
+        "locales": {
+          "zh-CN": {
+            "label": "长期记忆目标字数上限（MEMORY）",
+            "description": "独立字数预算，超出时优先精炼合并并淘汰过时条目。"
           }
         }
       },
@@ -150,22 +197,6 @@
         "locales": {
           "zh-CN": {
             "label": "记忆输出语言"
-          }
-        }
-      },
-      {
-        "key": "memory.max-chars",
-        "type": "number",
-        "label": "Target character budget",
-        "description": "Keeps the rolling memory concise by pruning stale items.",
-        "default": 4000,
-        "min": 1500,
-        "max": 12000,
-        "step": 500,
-        "locales": {
-          "zh-CN": {
-            "label": "主记忆目标字数上限",
-            "description": "控制滚动记忆篇幅，超出时优先精炼合并并淘汰过时条目。"
           }
         }
       },

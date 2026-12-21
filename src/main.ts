@@ -5,7 +5,8 @@ import { buildDailyCronExpression, loadPreferences, SETTING_KEYS } from "./setti
 
 const SYNC_COMMAND_ID = "sync-ai-memory";
 const OPEN_PANEL_COMMAND_ID = "open-ai-memory-panel";
-const OPEN_NOTE_COMMAND_ID = "open-ai-memory-note";
+const OPEN_USER_NOTE_COMMAND_ID = "open-ai-user-note";
+const OPEN_MEMORY_NOTE_COMMAND_ID = "open-ai-memory-note";
 const PANEL_ID = "ai-memory-dashboard";
 const DAILY_SCHEDULE_KEY = "daily-ai-memory-sync";
 
@@ -37,12 +38,19 @@ const plugin: EdgeEverPlugin = {
       });
       const result = await activeSync;
       if (!options?.silent) {
-        if (result.summary.status === "updated") {
-          context.ui.showNotice(`AI 记忆已更新：共整合 ${result.summary.scannedSessions} 条新会话。`);
-        } else if (result.summary.status === "no-new-sessions") {
+        const { summary } = result;
+        if (summary.status === "updated") {
+          const updatedTargets = [
+            ...(summary.userUpdated ? ["USER"] : []),
+            ...(summary.memoryUpdated ? ["MEMORY"] : []),
+          ].join(" + ");
+          context.ui.showNotice(`AI 记忆已更新（${updatedTargets}）：共整合 ${summary.scannedSessions} 条新会话。`);
+        } else if (summary.status === "no-changes") {
+          context.ui.showNotice(`已扫描 ${summary.scannedSessions} 条新会话，未发现需写入的新长期记忆。`);
+        } else if (summary.status === "no-new-sessions") {
           context.ui.showNotice("本次扫描未发现新的 AI Agent 会话。");
         } else {
-          context.ui.showNotice(`AI 记忆整合失败：${result.summary.errorMessage ?? "未知错误"}`);
+          context.ui.showNotice(`AI 记忆整合失败：${summary.errorMessage ?? "未知错误"}`);
         }
       }
       return result;
@@ -62,12 +70,24 @@ const plugin: EdgeEverPlugin = {
         run: () => context.ui.panels.open(PANEL_ID),
       }),
       context.commands.register({
-        id: OPEN_NOTE_COMMAND_ID,
-        title: "AI 记忆：打开长期记忆笔记",
+        id: OPEN_USER_NOTE_COMMAND_ID,
+        title: "AI 记忆：打开用户画像笔记 (USER)",
+        run: async () => {
+          const state = await loadPluginState(context);
+          if (!state.userNoteId) {
+            context.ui.showNotice("尚未生成用户画像笔记（USER），请先执行一次扫描整合。");
+            return;
+          }
+          await context.ui.openNote(state.userNoteId);
+        },
+      }),
+      context.commands.register({
+        id: OPEN_MEMORY_NOTE_COMMAND_ID,
+        title: "AI 记忆：打开长期记忆笔记 (MEMORY)",
         run: async () => {
           const state = await loadPluginState(context);
           if (!state.memoryNoteId) {
-            context.ui.showNotice("尚未生成记忆笔记，请先执行一次扫描整合。");
+            context.ui.showNotice("尚未生成长期记忆笔记（MEMORY），请先执行一次扫描整合。");
             return;
           }
           await context.ui.openNote(state.memoryNoteId);

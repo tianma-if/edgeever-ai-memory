@@ -1,34 +1,44 @@
 import type { AgentSessionSource, PluginContext, PluginNote } from "./edgeever";
 import {
   buildChunkExtractPrompt,
-  buildConsolidationPrompt,
+  buildProjectMemoryPrompt,
+  buildUserProfilePrompt,
   chunkSessionsForPrompt,
   decorateMemoryMarkdown,
+  isNoChangesResponse,
   sanitizeModelMarkdown,
+  type MemoryNoteRole,
 } from "./prompts";
 import { loadPreferences } from "./settings";
 
 export const MEMORY_STATE_STORAGE_KEY = "ai-memory-state-v1";
+export const USER_NOTE_TAG = "ai-memory-user";
 export const MEMORY_NOTE_TAG = "ai-memory";
 
 export interface MemorySyncRunSummary {
   ranAt: string;
-  status: "updated" | "no-new-sessions" | "failed";
+  status: "updated" | "no-changes" | "no-new-sessions" | "failed";
   scannedSessions: number;
   sourcesUsed: AgentSessionSource[];
-  noteId: string | null;
-  noteTitle: string | null;
+  userNoteId: string | null;
+  userNoteTitle: string | null;
+  userUpdated: boolean;
+  memoryNoteId: string | null;
+  memoryNoteTitle: string | null;
+  memoryUpdated: boolean;
   warnings: string[];
   errorMessage?: string;
 }
 
 export interface MemoryPluginState {
+  userNoteId: string | null;
   memoryNoteId: string | null;
   lastSyncedAt: string | null;
   lastRun: MemorySyncRunSummary | null;
 }
 
 const DEFAULT_STATE: MemoryPluginState = {
+  userNoteId: null,
   memoryNoteId: null,
   lastSyncedAt: null,
   lastRun: null,
@@ -38,6 +48,7 @@ export const loadPluginState = async (context: Pick<PluginContext, "storage">): 
   const stored = await context.storage.get<Partial<MemoryPluginState>>(MEMORY_STATE_STORAGE_KEY);
   if (!stored || typeof stored !== "object") return { ...DEFAULT_STATE };
   return {
+    userNoteId: typeof stored.userNoteId === "string" ? stored.userNoteId : null,
     memoryNoteId: typeof stored.memoryNoteId === "string" ? stored.memoryNoteId : null,
     lastSyncedAt: typeof stored.lastSyncedAt === "string" ? stored.lastSyncedAt : null,
     lastRun: stored.lastRun && typeof stored.lastRun === "object" ? stored.lastRun : null,
@@ -60,32 +71,84 @@ const ensureTargetNotebook = async (context: PluginContext, notebookName: string
   return created.id;
 };
 
-const resolveExistingMemoryNote = async (
+const resolveExistingNote = async (
   context: PluginContext,
-  state: MemoryPluginState,
+  boundNoteId: string | null,
   notebookId: string,
   noteTitle: string,
+  tag: string,
+  excludeNoteId?: string | null,
 ): Promise<PluginNote | null> => {
-  if (state.memoryNoteId) {
+  if (boundNoteId) {
     try {
-      return await context.notes.get(state.memoryNoteId);
+      return await context.notes.get(boundNoteId);
     } catch {
       // Bound note may have been deleted; fall through to search by tag/title.
     }
   }
   const byTag = await context.notes.query({
     notebookId,
-    tags: [MEMORY_NOTE_TAG],
+    tags: [tag],
     sort: "updated-desc",
     limit: 10,
   });
-  const matchedSummary = byTag.notes.find((item) => item.title?.trim() === noteTitle.trim()) ?? byTag.notes[0];
+  const candidates = byTag.notes.filter((item) => item.id !== excludeNoteId);
+  const matchedSummary = candidates.find((item) => item.title?.trim() === noteTitle.trim()) ?? candidates[0];
   if (!matchedSummary) return null;
   try {
     return await context.notes.get(matchedSummary.id);
   } catch {
     return null;
   }
+};
+
+const upsertMemoryNote = async (
+  context: PluginContext,
+  input: {
+    role: MemoryNoteRole;
+    existingNote: PluginNote | null;
+    notebookId: string;
+    title: string;
+    tag: string;
+    rawModelOutput: string;
+    syncedAt: string;
+    sources: AgentSessionSource[];
+    sessionCount: number;
+    language: "zh-CN" | "en";
+  },
+): Promise<{ note: PluginNote | null; updated: boolean }> => {
+  if (isNoChangesResponse(input.rawModelOutput)) {
+    return { note: input.existingNote, updated: false };
+  }
+  const existingMarkdown = input.existingNote?.contentMarkdown ?? "";
+  const sanitizedBody = sanitizeModelMarkdown(input.rawModelOutput, existingMarkdown, input.role);
+  const finalMarkdown = decorateMemoryMarkdown(sanitizedBody, {
+    role: input.role,
+    syncedAt: input.syncedAt,
+    sources: input.sources,
+    sessionCount: input.sessionCount,
+    language: input.language,
+  });
+
+  if (input.existingNote) {
+    const nextTags = input.existingNote.tags.includes(input.tag)
+      ? input.existingNote.tags
+      : [...input.existingNote.tags, input.tag];
+    const updatedNote = await context.notes.update(input.existingNote.id, {
+      title: input.title,
+      contentMarkdown: finalMarkdown,
+      tags: nextTags,
+    });
+    return { note: updatedNote, updated: true };
+  }
+
+  const createdNote = await context.notes.create({
+    notebookId: input.notebookId,
+    title: input.title,
+    contentMarkdown: finalMarkdown,
+    tags: [input.tag],
+  });
+  return { note: createdNote, updated: true };
 };
 
 export interface SyncMemoryOptions {
@@ -114,8 +177,12 @@ export const runMemorySync = async (
       status: "failed",
       scannedSessions: 0,
       sourcesUsed: prefs.sources,
-      noteId: state.memoryNoteId,
-      noteTitle: prefs.noteTitle,
+      userNoteId: state.userNoteId,
+      userNoteTitle: prefs.userNoteTitle,
+      userUpdated: false,
+      memoryNoteId: state.memoryNoteId,
+      memoryNoteTitle: prefs.memoryNoteTitle,
+      memoryUpdated: false,
       warnings: [],
       errorMessage: message,
     };
@@ -160,8 +227,12 @@ export const runMemorySync = async (
       status: "no-new-sessions",
       scannedSessions: 0,
       sourcesUsed: prefs.sources,
-      noteId: state.memoryNoteId,
-      noteTitle: prefs.noteTitle,
+      userNoteId: state.userNoteId,
+      userNoteTitle: prefs.userNoteTitle,
+      userUpdated: false,
+      memoryNoteId: state.memoryNoteId,
+      memoryNoteTitle: prefs.memoryNoteTitle,
+      memoryUpdated: false,
       warnings: scanResult.warnings,
     };
     const nextState: MemoryPluginState = {
@@ -175,8 +246,22 @@ export const runMemorySync = async (
 
   try {
     const notebookId = await ensureTargetNotebook(context, prefs.notebookName);
-    const existingNote = await resolveExistingMemoryNote(context, state, notebookId, prefs.noteTitle);
-    const existingMarkdown = existingNote?.contentMarkdown ?? "";
+    const existingUserNote = await resolveExistingNote(
+      context,
+      state.userNoteId,
+      notebookId,
+      prefs.userNoteTitle,
+      USER_NOTE_TAG,
+      state.memoryNoteId,
+    );
+    const existingMemoryNote = await resolveExistingNote(
+      context,
+      state.memoryNoteId,
+      notebookId,
+      prefs.memoryNoteTitle,
+      MEMORY_NOTE_TAG,
+      existingUserNote?.id ?? state.userNoteId,
+    );
 
     const chunks = chunkSessionsForPrompt(scanResult.sessions);
     let observationsText: string;
@@ -198,60 +283,80 @@ export const runMemorySync = async (
     }
 
     const activeSources = [...new Set(scanResult.sessions.map((item) => item.source))];
-    const consolidationPrompt = buildConsolidationPrompt({
-      existingMemory: existingMarkdown,
+
+    // 1. Update USER profile note (low-frequency; skips write completely on NO_CHANGES)
+    const userPrompt = buildUserProfilePrompt({
+      existingUserProfile: existingUserNote?.contentMarkdown ?? "",
       newObservations: observationsText,
       language: prefs.language,
-      maxChars: prefs.maxChars,
+      maxChars: prefs.userMaxChars,
       syncedAt: scanResult.scannedAt,
       sources: activeSources,
     });
-
-    const maxOutputTokens = Math.min(4096, Math.max(1200, Math.ceil(prefs.maxChars * 0.85)));
-    const consolidated = await context.ai.generate({
-      system: consolidationPrompt.system,
-      prompt: consolidationPrompt.prompt,
-      maxOutputTokens,
+    const userMaxTokens = Math.min(2500, Math.max(800, Math.ceil(prefs.userMaxChars * 0.85)));
+    const userGenerated = await context.ai.generate({
+      system: userPrompt.system,
+      prompt: userPrompt.prompt,
+      maxOutputTokens: userMaxTokens,
     });
-
-    const sanitizedBody = sanitizeModelMarkdown(consolidated.text, existingMarkdown);
-    const finalMarkdown = decorateMemoryMarkdown(sanitizedBody, {
+    const userResult = await upsertMemoryNote(context, {
+      role: "user",
+      existingNote: existingUserNote,
+      notebookId,
+      title: prefs.userNoteTitle,
+      tag: USER_NOTE_TAG,
+      rawModelOutput: userGenerated.text,
       syncedAt: scanResult.scannedAt,
       sources: activeSources,
       sessionCount: scanResult.sessions.length,
       language: prefs.language,
     });
 
-    let savedNote: PluginNote;
-    if (existingNote) {
-      const nextTags = existingNote.tags.includes(MEMORY_NOTE_TAG)
-        ? existingNote.tags
-        : [...existingNote.tags, MEMORY_NOTE_TAG];
-      savedNote = await context.notes.update(existingNote.id, {
-        title: prefs.noteTitle,
-        contentMarkdown: finalMarkdown,
-        tags: nextTags,
-      });
-    } else {
-      savedNote = await context.notes.create({
-        notebookId,
-        title: prefs.noteTitle,
-        contentMarkdown: finalMarkdown,
-        tags: [MEMORY_NOTE_TAG],
-      });
-    }
+    // 2. Update MEMORY project/experience note (high-frequency; independent budget)
+    const memoryPrompt = buildProjectMemoryPrompt({
+      existingMemory: existingMemoryNote?.contentMarkdown ?? "",
+      newObservations: observationsText,
+      language: prefs.language,
+      maxChars: prefs.memoryMaxChars,
+      syncedAt: scanResult.scannedAt,
+      sources: activeSources,
+    });
+    const memoryMaxTokens = Math.min(4096, Math.max(1200, Math.ceil(prefs.memoryMaxChars * 0.85)));
+    const memoryGenerated = await context.ai.generate({
+      system: memoryPrompt.system,
+      prompt: memoryPrompt.prompt,
+      maxOutputTokens: memoryMaxTokens,
+    });
+    const memoryResult = await upsertMemoryNote(context, {
+      role: "memory",
+      existingNote: existingMemoryNote,
+      notebookId,
+      title: prefs.memoryNoteTitle,
+      tag: MEMORY_NOTE_TAG,
+      rawModelOutput: memoryGenerated.text,
+      syncedAt: scanResult.scannedAt,
+      sources: activeSources,
+      sessionCount: scanResult.sessions.length,
+      language: prefs.language,
+    });
 
+    const anyUpdated = userResult.updated || memoryResult.updated;
     const summary: MemorySyncRunSummary = {
       ranAt,
-      status: "updated",
+      status: anyUpdated ? "updated" : "no-changes",
       scannedSessions: scanResult.sessions.length,
       sourcesUsed: activeSources,
-      noteId: savedNote.id,
-      noteTitle: savedNote.title ?? prefs.noteTitle,
+      userNoteId: userResult.note?.id ?? state.userNoteId,
+      userNoteTitle: userResult.note?.title ?? prefs.userNoteTitle,
+      userUpdated: userResult.updated,
+      memoryNoteId: memoryResult.note?.id ?? state.memoryNoteId,
+      memoryNoteTitle: memoryResult.note?.title ?? prefs.memoryNoteTitle,
+      memoryUpdated: memoryResult.updated,
       warnings: scanResult.warnings,
     };
     const nextState: MemoryPluginState = {
-      memoryNoteId: savedNote.id,
+      userNoteId: summary.userNoteId,
+      memoryNoteId: summary.memoryNoteId,
       lastSyncedAt: scanResult.scannedAt,
       lastRun: summary,
     };

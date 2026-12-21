@@ -7,9 +7,11 @@ export const SETTING_KEYS = {
   autoEnabled: "memory.auto-enabled",
   syncTime: "memory.sync-time",
   notebookName: "memory.notebook-name",
-  noteTitle: "memory.note-title",
+  userNoteTitle: "user.note-title",
+  userMaxChars: "user.max-chars",
+  memoryNoteTitle: "memory.note-title",
+  memoryMaxChars: "memory.max-chars",
   language: "memory.language",
-  maxChars: "memory.max-chars",
   initialLookbackHours: "memory.initial-lookback-hours",
 } as const;
 
@@ -20,9 +22,11 @@ export interface MemoryPreferences {
   autoEnabled: boolean;
   syncTime: string;
   notebookName: string;
-  noteTitle: string;
+  userNoteTitle: string;
+  userMaxChars: number;
+  memoryNoteTitle: string;
+  memoryMaxChars: number;
   language: MemoryLanguage;
-  maxChars: number;
   initialLookbackHours: number;
 }
 
@@ -31,9 +35,11 @@ export const DEFAULT_PREFERENCES: MemoryPreferences = {
   autoEnabled: true,
   syncTime: "23:00",
   notebookName: "AI Memory",
-  noteTitle: "AI Long-Term Memory",
+  userNoteTitle: "AI User Profile",
+  userMaxChars: 1500,
+  memoryNoteTitle: "AI Long-Term Memory",
+  memoryMaxChars: 4000,
   language: "zh-CN",
-  maxChars: 4000,
   initialLookbackHours: 24,
 };
 
@@ -65,9 +71,11 @@ export const loadPreferences = async (context: Pick<PluginContext, "settings">):
     autoEnabled,
     syncTime,
     notebookName,
-    noteTitle,
+    userNoteTitle,
+    userMaxChars,
+    memoryNoteTitle,
+    memoryMaxChars,
     language,
-    maxChars,
     initialLookbackHours,
   ] = await Promise.all([
     context.settings.get(SETTING_KEYS.sourceClaudeCode),
@@ -76,9 +84,11 @@ export const loadPreferences = async (context: Pick<PluginContext, "settings">):
     context.settings.get(SETTING_KEYS.autoEnabled),
     context.settings.get(SETTING_KEYS.syncTime),
     context.settings.get(SETTING_KEYS.notebookName),
-    context.settings.get(SETTING_KEYS.noteTitle),
+    context.settings.get(SETTING_KEYS.userNoteTitle),
+    context.settings.get(SETTING_KEYS.userMaxChars),
+    context.settings.get(SETTING_KEYS.memoryNoteTitle),
+    context.settings.get(SETTING_KEYS.memoryMaxChars),
     context.settings.get(SETTING_KEYS.language),
-    context.settings.get(SETTING_KEYS.maxChars),
     context.settings.get(SETTING_KEYS.initialLookbackHours),
   ]);
 
@@ -91,18 +101,23 @@ export const loadPreferences = async (context: Pick<PluginContext, "settings">):
   const resolvedNotebook = typeof notebookName === "string" && notebookName.trim()
     ? notebookName.trim()
     : DEFAULT_PREFERENCES.notebookName;
-  const resolvedTitle = typeof noteTitle === "string" && noteTitle.trim()
-    ? noteTitle.trim()
-    : (resolvedLanguage === "zh-CN" ? "AI 长期记忆" : DEFAULT_PREFERENCES.noteTitle);
+  const resolvedUserTitle = typeof userNoteTitle === "string" && userNoteTitle.trim()
+    ? userNoteTitle.trim()
+    : (resolvedLanguage === "zh-CN" ? "AI 用户画像" : DEFAULT_PREFERENCES.userNoteTitle);
+  const resolvedMemoryTitle = typeof memoryNoteTitle === "string" && memoryNoteTitle.trim()
+    ? memoryNoteTitle.trim()
+    : (resolvedLanguage === "zh-CN" ? "AI 长期记忆" : DEFAULT_PREFERENCES.memoryNoteTitle);
 
   return {
     sources,
     autoEnabled: autoEnabled !== false,
     syncTime: normalizeSyncTime(syncTime),
     notebookName: resolvedNotebook,
-    noteTitle: resolvedTitle,
+    userNoteTitle: resolvedUserTitle,
+    userMaxChars: clampNumber(userMaxChars, DEFAULT_PREFERENCES.userMaxChars, 800, 6000),
+    memoryNoteTitle: resolvedMemoryTitle,
+    memoryMaxChars: clampNumber(memoryMaxChars, DEFAULT_PREFERENCES.memoryMaxChars, 1500, 12000),
     language: resolvedLanguage,
-    maxChars: clampNumber(maxChars, DEFAULT_PREFERENCES.maxChars, 1500, 12000),
     initialLookbackHours: clampNumber(initialLookbackHours, DEFAULT_PREFERENCES.initialLookbackHours, 1, 168),
   };
 };

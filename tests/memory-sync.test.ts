@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentSessionScanInput, AgentSessionScanResult, PluginContext, PluginNote, PluginNotebook } from "../src/edgeever";
-import { loadPluginState, MEMORY_NOTE_TAG, runMemorySync } from "../src/memory-sync";
+import { loadPluginState, MEMORY_NOTE_TAG, runMemorySync, USER_NOTE_TAG } from "../src/memory-sync";
+import { NO_CHANGES_SENTINEL } from "../src/prompts";
 
 const createMockContext = (options: {
   scanImpl: (input?: AgentSessionScanInput) => Promise<AgentSessionScanResult>;
@@ -21,11 +22,19 @@ const createMockContext = (options: {
       generate: async (input) => {
         aiCalls.push({ system: input.system, prompt: input.prompt });
         if (options.generateImpl) return options.generateImpl(input);
+        if (input.system.includes("USER.md")) {
+          return {
+            text: [
+              "## 基本画像与角色",
+              "- EdgeEver 维护者与全栈开发者。",
+              "",
+              "## 沟通与表达偏好",
+              "- 偏好中文简洁回复、先给方案评估再动手。",
+            ].join("\n"),
+          };
+        }
         return {
           text: [
-            "## 用户偏好与协作习惯",
-            "- 倾向先评估方案再动手，保持代码简洁。",
-            "",
             "## 活跃项目与架构决策",
             "- EdgeEver 新增桌面端只读 AI 会话扫描接口 `context.agentSessions`。",
             "",
@@ -33,7 +42,7 @@ const createMockContext = (options: {
             "- Codex 历史会话包含 `.jsonl` 与 `.jsonl.zst` 两种格式。",
             "",
             "## 待跟进事项",
-            "- 验证独立插件仓库在桌面端运行效果。",
+            "- 在桌面端验证 USER + MEMORY 双笔记同步效果。",
           ].join("\n"),
         };
       },
@@ -118,60 +127,66 @@ const createMockContext = (options: {
   return { context, notes, notebooks, scanCalls, aiCalls };
 };
 
-describe("runMemorySync", () => {
-  test("creates target notebook and rolling note on first sync, then updates incrementally", async () => {
+describe("runMemorySync (dual USER + MEMORY notes)", () => {
+  test("creates separate USER and MEMORY notes, and skips rewriting USER on NO_CHANGES", async () => {
     let callIndex = 0;
-    const { context, notes, notebooks, scanCalls, aiCalls } = createMockContext({
+    const { context, notes, notebooks, scanCalls } = createMockContext({
       scanImpl: async () => {
         callIndex += 1;
-        if (callIndex === 1) {
-          return {
-            scannedAt: "2026-12-21T12:00:00.000Z",
-            sessions: [{
-              source: "codex",
-              sessionId: "codex-1",
-              title: "Plugin API",
-              workspacePath: "/Users/dev/edgeever",
-              startedAt: "2026-12-21T10:00:00.000Z",
-              updatedAt: "2026-12-21T11:00:00.000Z",
-              messageCount: 2,
-              truncated: false,
-              messages: [
-                { role: "user", text: "Add agent session scanner", timestamp: "2026-12-21T10:00:00.000Z" },
-                { role: "assistant", text: "Added read-only scanner", timestamp: "2026-12-21T11:00:00.000Z" },
-              ],
-            }],
-            skippedCount: 0,
-            truncated: false,
-            warnings: [],
-          };
-        }
         return {
-          scannedAt: "2026-12-22T12:00:00.000Z",
-          sessions: [],
+          scannedAt: callIndex === 1 ? "2026-12-21T12:00:00.000Z" : "2026-12-22T12:00:00.000Z",
+          sessions: [{
+            source: "codex",
+            sessionId: `codex-${callIndex}`,
+            title: "Plugin API",
+            workspacePath: "/Users/dev/edgeever",
+            startedAt: "2026-12-21T10:00:00.000Z",
+            updatedAt: "2026-12-21T11:00:00.000Z",
+            messageCount: 2,
+            truncated: false,
+            messages: [
+              { role: "user", text: "Add agent session scanner", timestamp: "2026-12-21T10:00:00.000Z" },
+              { role: "assistant", text: "Added read-only scanner", timestamp: "2026-12-21T11:00:00.000Z" },
+            ],
+          }],
           skippedCount: 0,
           truncated: false,
           warnings: [],
         };
       },
+      generateImpl: async (input) => {
+        if (input.system.includes("USER.md")) {
+          if (callIndex === 2) return { text: NO_CHANGES_SENTINEL };
+          return { text: "## 基本画像与角色\n- EdgeEver 维护者，注重产品稳定性与简洁设计。" };
+        }
+        return { text: `## 活跃项目与架构决策\n- 第 ${callIndex} 轮同步：EdgeEver AI 记忆插件已升级为双笔记架构。` };
+      },
     });
 
-    // First sync creates notebook + 1 note
+    // First sync creates 1 notebook + 2 separate notes (USER + MEMORY)
     const first = await runMemorySync(context, { now: () => new Date("2026-12-21T12:00:00.000Z") });
     expect(first.summary.status).toBe("updated");
+    expect(first.summary.userUpdated).toBe(true);
+    expect(first.summary.memoryUpdated).toBe(true);
     expect(notebooks).toHaveLength(1);
-    expect(notes.size).toBe(1);
-    const createdNote = [...notes.values()][0]!;
-    expect(createdNote.tags).toContain(MEMORY_NOTE_TAG);
-    expect(createdNote.contentMarkdown).toContain("## 用户偏好与协作习惯");
-    expect(scanCalls[0]?.since).toBe("2026-12-20T12:00:00.000Z");
+    expect(notes.size).toBe(2);
 
-    // Second sync passes stored watermark and skips AI when no new sessions
+    const userNote = notes.get(first.summary.userNoteId!)!;
+    const memoryNote = notes.get(first.summary.memoryNoteId!)!;
+    expect(userNote.id).not.toBe(memoryNote.id);
+    expect(userNote.tags).toContain(USER_NOTE_TAG);
+    expect(memoryNote.tags).toContain(MEMORY_NOTE_TAG);
+    expect(userNote.revision).toBe(1);
+    expect(memoryNote.revision).toBe(1);
+
+    // Second sync: USER returns NO_CHANGES so revision stays 1, while MEMORY updates to revision 2
     const second = await runMemorySync(context, { now: () => new Date("2026-12-22T12:00:00.000Z") });
-    expect(second.summary.status).toBe("no-new-sessions");
+    expect(second.summary.status).toBe("updated");
+    expect(second.summary.userUpdated).toBe(false);
+    expect(second.summary.memoryUpdated).toBe(true);
     expect(scanCalls[1]?.since).toBe("2026-12-21T12:00:00.000Z");
-    expect(aiCalls).toHaveLength(1);
-    expect(notes.size).toBe(1);
+    expect(notes.get(userNote.id)!.revision).toBe(1);
+    expect(notes.get(memoryNote.id)!.revision).toBe(2);
   });
 
   test("preserves existing watermark when AI consolidation fails", async () => {

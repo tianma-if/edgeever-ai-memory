@@ -9,11 +9,12 @@ describe("settings", () => {
     expect(buildDailyCronExpression("23:00")).toBe("0 23 * * *");
   });
 
-  test("loads defaults and respects disabled sources and custom limits", async () => {
+  test("loads defaults and respects independent USER and MEMORY budgets", async () => {
     const map = new Map<string, string | number | boolean>([
       [SETTING_KEYS.sourceClaudeCode, false],
       [SETTING_KEYS.language, "en"],
-      [SETTING_KEYS.maxChars, 50000],
+      [SETTING_KEYS.userMaxChars, 99999],
+      [SETTING_KEYS.memoryMaxChars, 50000],
       [SETTING_KEYS.initialLookbackHours, 48],
     ]);
 
@@ -27,7 +28,8 @@ describe("settings", () => {
 
     expect(prefs.sources).toEqual(["codex", "antigravity"]);
     expect(prefs.language).toBe("en");
-    expect(prefs.maxChars).toBe(12000);
+    expect(prefs.userMaxChars).toBe(6000);
+    expect(prefs.memoryMaxChars).toBe(12000);
     expect(prefs.initialLookbackHours).toBe(48);
   });
 });

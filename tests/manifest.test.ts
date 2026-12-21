@@ -2,10 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 describe("manifest.json", () => {
-  test("declares valid EdgeEver Plugin API v2 desktop metadata and permissions", () => {
+  test("declares valid EdgeEver Plugin API v2 desktop metadata and dual-note settings", () => {
     const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
     expect(manifest.type).toBe("plugin");
     expect(manifest.id).toBe("org.edgeever.plugins.ai-memory");
+    expect(manifest.version).toBe("0.2.0");
     expect(manifest.apiVersion).toBe("2");
     expect(manifest.settingsUi).toBe("host");
     expect(manifest.entry).toBe("./main.js");
@@ -13,7 +14,10 @@ describe("manifest.json", () => {
     expect(manifest.permissions).toContain("agent-sessions:read");
     expect(manifest.permissions).toContain("schedules");
     expect(manifest.permissions).toContain("ai:generate");
-    expect(Array.isArray(manifest.settings?.fields)).toBe(true);
-    expect(manifest.settings.fields.length).toBeGreaterThanOrEqual(8);
+    const keys = manifest.settings.fields.map((field: { key: string }) => field.key);
+    expect(keys).toContain("user.note-title");
+    expect(keys).toContain("user.max-chars");
+    expect(keys).toContain("memory.note-title");
+    expect(keys).toContain("memory.max-chars");
   });
 });

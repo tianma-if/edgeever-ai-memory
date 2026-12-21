@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
-  buildConsolidationPrompt,
+  buildProjectMemoryPrompt,
+  buildUserProfilePrompt,
   chunkSessionsForPrompt,
   decorateMemoryMarkdown,
+  isNoChangesResponse,
+  NO_CHANGES_SENTINEL,
   sanitizeModelMarkdown,
   stripMemoryMetadata,
 } from "../src/prompts";
@@ -27,21 +30,36 @@ describe("prompts", () => {
     expect(chunks.join("\n")).toContain("s-3");
   });
 
-  test("strips metadata header and guards against collapsed AI responses", () => {
+  test("handles NO_CHANGES sentinel and independent USER / MEMORY prompts", () => {
+    expect(isNoChangesResponse(NO_CHANGES_SENTINEL)).toBe(true);
+    expect(isNoChangesResponse("  `NO_CHANGES` \n")).toBe(true);
+    expect(isNoChangesResponse("## 基本画像与角色\n- 开发者")).toBe(false);
+
+    const userPrompt = buildUserProfilePrompt({
+      existingUserProfile: "",
+      newObservations: "- User prefers concise Chinese answers.",
+      language: "zh-CN",
+      maxChars: 1500,
+      syncedAt: "2026-12-21T13:00:00.000Z",
+      sources: ["codex"],
+    });
+    expect(userPrompt.system).toContain("USER.md");
+    expect(userPrompt.system).toContain("NO_CHANGES");
+
     const decorated = decorateMemoryMarkdown(
-      "## 用户偏好与协作习惯\n- 回复保持简洁。\n\n## 活跃项目与架构决策\n- EdgeEver 使用 Cloudflare D1。",
+      "## 活跃项目与架构决策\n- EdgeEver 使用 Cloudflare D1。",
       {
+        role: "memory",
         syncedAt: "2026-12-21T12:00:00.000Z",
         sources: ["codex", "antigravity"],
         sessionCount: 3,
         language: "zh-CN",
       },
     );
-
     expect(decorated).toContain("<!-- edgeever-ai-memory:meta");
-    expect(stripMemoryMetadata(decorated)).toStartWith("## 用户偏好与协作习惯");
+    expect(stripMemoryMetadata(decorated)).toStartWith("## 活跃项目与架构决策");
 
-    const prompt = buildConsolidationPrompt({
+    const memoryPrompt = buildProjectMemoryPrompt({
       existingMemory: decorated,
       newObservations: "- New item",
       language: "zh-CN",
@@ -49,11 +67,11 @@ describe("prompts", () => {
       syncedAt: "2026-12-21T13:00:00.000Z",
       sources: ["codex"],
     });
-    expect(prompt.prompt).not.toContain("<!-- edgeever-ai-memory:meta");
+    expect(memoryPrompt.prompt).not.toContain("<!-- edgeever-ai-memory:meta");
 
-    const fenced = "```markdown\n# AI 长期记忆\n\n## 用户偏好与协作习惯\n- 回复简洁、代码优先可读性与低风险改动。\n```";
-    expect(sanitizeModelMarkdown(fenced, "")).toStartWith("## 用户偏好与协作习惯");
-    expect(() => sanitizeModelMarkdown("short", "")).toThrow("unexpectedly empty");
-    expect(() => sanitizeModelMarkdown("a".repeat(50), "x".repeat(1000))).toThrow("collapsed existing memory");
+    const fenced = "```markdown\n# AI 长期记忆\n\n## 活跃项目与架构决策\n- EdgeEver 采用双笔记长期记忆架构。\n```";
+    expect(sanitizeModelMarkdown(fenced, "", "memory")).toStartWith("## 活跃项目与架构决策");
+    expect(() => sanitizeModelMarkdown("short", "", "user")).toThrow("unexpectedly empty");
+    expect(() => sanitizeModelMarkdown("a".repeat(50), "x".repeat(1000), "memory")).toThrow("collapsed existing MEMORY");
   });
 });
