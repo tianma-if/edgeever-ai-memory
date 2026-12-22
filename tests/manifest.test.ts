@@ -19,5 +19,18 @@ describe("manifest.json", () => {
     expect(keys).toContain("user.max-chars");
     expect(keys).toContain("memory.note-title");
     expect(keys).toContain("memory.max-chars");
+    expect(manifest.settings.groups).toEqual([
+      expect.objectContaining({ id: "sources" }),
+    ]);
+    const sourceFields = manifest.settings.fields.filter((field: { key: string }) => field.key.startsWith("sources."));
+    expect(sourceFields.map((field: { key: string; group?: string; icon?: string }) => ({
+      key: field.key,
+      group: field.group,
+      icon: field.icon,
+    }))).toEqual([
+      { key: "sources.claude-code", group: "sources", icon: "agent:claude-code" },
+      { key: "sources.codex", group: "sources", icon: "agent:codex" },
+      { key: "sources.antigravity", group: "sources", icon: "agent:antigravity" },
+    ]);
   });
 });

@@ -16,42 +16,61 @@
   "entry": "./main.js",
   "platforms": ["desktop"],
   "settings": {
+    "groups": [
+      {
+        "id": "sources",
+        "label": "Session sources",
+        "description": "Choose which local AI agent session histories to scan read-only.",
+        "locales": {
+          "zh-CN": {
+            "label": "扫描会话来源",
+            "description": "选择要只读扫描的本机 AI Agent 会话目录。"
+          }
+        }
+      }
+    ],
     "fields": [
       {
         "key": "sources.claude-code",
+        "group": "sources",
+        "icon": "agent:claude-code",
         "type": "boolean",
-        "label": "Scan Claude Code sessions",
+        "label": "Claude Code",
         "description": "Read-only scan of ~/.claude/projects JSONL sessions.",
         "default": true,
         "locales": {
           "zh-CN": {
-            "label": "扫描 Claude Code 会话",
+            "label": "Claude Code",
             "description": "只读扫描 ~/.claude/projects 下的 JSONL 会话记录。"
           }
         }
       },
       {
         "key": "sources.codex",
+        "group": "sources",
+        "icon": "agent:codex",
         "type": "boolean",
-        "label": "Scan Codex sessions",
+        "label": "Codex",
         "description": "Read-only scan of ~/.codex/sessions JSONL and compressed archives.",
         "default": true,
         "locales": {
           "zh-CN": {
-            "label": "扫描 Codex 会话",
+            "label": "Codex",
             "description": "只读扫描 ~/.codex/sessions 下的 JSONL 及压缩归档记录。"
           }
         }
       },
       {
         "key": "sources.antigravity",
+        "group": "sources",
+        "icon": "agent:antigravity",
         "type": "boolean",
-        "label": "Scan Antigravity sessions",
+        "label": "Antigravity",
         "description": "Read-only scan of ~/.gemini/antigravity/brain transcript logs.",
         "default": true,
         "locales": {
           "zh-CN": {
-            "label": "扫描 Antigravity 会话",
+            "label": "Antigravity",
             "description": "只读扫描 ~/.gemini/antigravity/brain 下的会话日志。"
           }
         }
