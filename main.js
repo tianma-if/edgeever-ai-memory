@@ -1,4 +1,4 @@
-/*! EdgeEver AI Memory v0.2.1 | MIT License | https://github.com/tianma-if/edgeever-ai-memory */
+/*! EdgeEver AI Memory v0.2.2 | MIT License | https://github.com/tianma-if/edgeever-ai-memory */
 var me="<!-- edgeever-ai-memory:meta",ce=/^<!-- edgeever-ai-memory:meta[\s\S]*?-->\s*/;var T="NO_CHANGES",E={"claude-code":"Claude Code",codex:"Codex",antigravity:"Antigravity"},de=e=>{let t=[`[${E[e.source]}]`,`session=${e.sessionId}`,`updated=${e.updatedAt}`];e.workspacePath&&t.push(`workspace=${e.workspacePath}`),e.title&&t.push(`title=${e.title}`);let s=[t.join(" | ")];for(let r of e.messages){let o=r.role==="user"?"User":"Assistant";s.push(`${o}: ${r.text}`)}return s.join(`
 `)},G=(e,t=22e3)=>{let s=[],r="";for(let o of e){let n=de(o);if(!r){r=n;continue}r.length+n.length+6>t?(s.push(r),r=n):r=`${r}
 

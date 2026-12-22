@@ -6,7 +6,7 @@ describe("manifest.json", () => {
     const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
     expect(manifest.type).toBe("plugin");
     expect(manifest.id).toBe("org.edgeever.plugins.ai-memory");
-    expect(manifest.version).toBe("0.2.1");
+    expect(manifest.version).toBe("0.2.2");
     expect(manifest.apiVersion).toBe("2");
     expect(manifest.settingsUi).toBe("host");
     expect(manifest.entry).toBe("./main.js");

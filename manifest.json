@@ -2,7 +2,7 @@
   "type": "plugin",
   "id": "org.edgeever.plugins.ai-memory",
   "name": "EdgeEver AI Memory",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "apiVersion": "2",
   "settingsUi": "host",
   "description": "Scans local Claude Code, Codex, and Antigravity sessions daily and maintains separate User Profile (USER) and Long-Term Memory (MEMORY) notes in EdgeEver.",

@@ -1,6 +1,6 @@
 {
   "name": "edgeever-ai-memory",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "Automatically scans local Claude Code, Codex, and Antigravity sessions daily and maintains two rolling Markdown memory notes (USER + MEMORY) in EdgeEver.",
