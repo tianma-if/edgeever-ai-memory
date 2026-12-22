@@ -1,5 +1,5 @@
 import type { AgentSessionSourceStatus, PluginContext } from "./edgeever";
-import { loadPluginState, type MemoryPluginState, type SyncMemoryResult } from "./memory-sync";
+import { loadPluginState, openManagedMemoryNote, type MemoryPluginState, type SyncMemoryResult } from "./memory-sync";
 import { SOURCE_LABELS } from "./prompts";
 import { loadPreferences } from "./settings";
 
@@ -150,9 +150,15 @@ export const registerMemoryPanel = (
       if (!button || handlers.isRunning()) return;
       const action = button.dataset.action;
       if (action === "open-user" && state?.userNoteId) {
-        void context.ui.openNote(state.userNoteId);
+        void openManagedMemoryNote(context, "user").then((opened) => {
+          if (!opened) context.ui.showNotice("尚未找到用户画像笔记（USER），请先执行一次扫描整合。");
+          else void loadData();
+        });
       } else if (action === "open-memory" && state?.memoryNoteId) {
-        void context.ui.openNote(state.memoryNoteId);
+        void openManagedMemoryNote(context, "memory").then((opened) => {
+          if (!opened) context.ui.showNotice("尚未找到长期记忆笔记（MEMORY），请先执行一次扫描整合。");
+          else void loadData();
+        });
       } else if (action === "rescan") {
         void triggerSync(true);
       } else if (action === "refresh") {

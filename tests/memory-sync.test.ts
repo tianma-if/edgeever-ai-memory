@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentSessionScanInput, AgentSessionScanResult, PluginContext, PluginNote, PluginNotebook } from "../src/edgeever";
-import { loadPluginState, MEMORY_NOTE_TAG, runMemorySync, USER_NOTE_TAG } from "../src/memory-sync";
+import { loadPluginState, MEMORY_NOTE_TAG, openManagedMemoryNote, runMemorySync, savePluginState, USER_NOTE_TAG } from "../src/memory-sync";
 import { NO_CHANGES_SENTINEL } from "../src/prompts";
 
 const createMockContext = (options: {
@@ -189,8 +189,8 @@ describe("runMemorySync (dual USER + MEMORY notes)", () => {
     expect(notes.get(memoryNote.id)!.revision).toBe(2);
   });
 
-  test("preserves existing watermark when AI consolidation fails", async () => {
-    const { context } = createMockContext({
+  test("preserves existing watermark when AI consolidation fails and does not create an orphan notebook", async () => {
+    const { context, notebooks } = createMockContext({
       scanImpl: async () => ({
         scannedAt: "2026-12-21T15:00:00.000Z",
         sessions: [{
@@ -216,7 +216,119 @@ describe("runMemorySync (dual USER + MEMORY notes)", () => {
     const result = await runMemorySync(context, { now: () => new Date("2026-12-21T15:00:00.000Z") });
     expect(result.summary.status).toBe("failed");
     expect(result.summary.errorMessage).toContain("Upstream rate limit");
+    expect(notebooks).toHaveLength(0);
     const savedState = await loadPluginState(context);
     expect(savedState.lastSyncedAt).toBeNull();
+  });
+
+  test("re-resolves target notebook ID after AI calls when background sync remaps nb_local_*", async () => {
+    const notebooks: PluginNotebook[] = [];
+    const notes = new Map<string, PluginNote>();
+    let noteSeq = 1;
+
+    const { context } = createMockContext({
+      scanImpl: async () => ({
+        scannedAt: "2026-12-22T06:08:14.703Z",
+        sessions: [{
+          source: "codex",
+          sessionId: "codex-remap",
+          title: "Remap test",
+          workspacePath: "/Users/dev/edgeever",
+          startedAt: "2026-12-22T05:00:00.000Z",
+          updatedAt: "2026-12-22T06:00:00.000Z",
+          messageCount: 1,
+          truncated: false,
+          messages: [{ role: "user", text: "Check notebook remap", timestamp: "2026-12-22T05:00:00.000Z" }],
+        }],
+        skippedCount: 0,
+        truncated: false,
+        warnings: [],
+      }),
+      generateImpl: async (input) => {
+        if (input.system.includes("USER.md")) {
+          return { text: "## 基本画像与角色\n- EdgeEver 维护者与全栈开发者，关注桌面端离线同步稳定性。" };
+        }
+        // Simulate desktop background sync remapping the newly created local
+        // notebook ID between USER write and MEMORY AI generation.
+        const localNotebook = notebooks.find((item) => item.id.startsWith("nb_local_"));
+        if (localNotebook) {
+          localNotebook.id = "nb_remote_synced";
+        }
+        return { text: "## 活跃项目与架构决策\n- 修复桌面端后台同步重映射临时笔记本 ID 导致的外键报错问题。" };
+      },
+    });
+
+    context.notebooks.list = async () => notebooks.map((item) => ({ ...item }));
+    context.notebooks.create = async ({ name }) => {
+      const nb: PluginNotebook = { id: "nb_local_1", parentId: null, name, memoCount: 0 };
+      notebooks.push(nb);
+      return { ...nb };
+    };
+    context.notes.create = async ({ notebookId, title, contentMarkdown, tags }) => {
+      if (!notebooks.some((item) => item.id === notebookId)) {
+        throw new Error("FOREIGN KEY constraint failed");
+      }
+      const note: PluginNote = {
+        id: `memo_local_${noteSeq++}`,
+        notebookId,
+        title: title ?? null,
+        contentMarkdown: contentMarkdown ?? "",
+        tags: tags ?? [],
+        revision: 1,
+        contentHash: "hash-1",
+        updatedAt: "2026-12-22T06:10:00.000Z",
+      };
+      notes.set(note.id, note);
+      return note;
+    };
+
+    const result = await runMemorySync(context, { now: () => new Date("2026-12-22T06:08:14.703Z") });
+    expect(result.summary.status).toBe("updated");
+    expect(result.summary.userUpdated).toBe(true);
+    expect(result.summary.memoryUpdated).toBe(true);
+    expect(notebooks).toHaveLength(1);
+    expect(notes.get(result.summary.memoryNoteId!)?.notebookId).toBe("nb_remote_synced");
+  });
+
+  test("openManagedMemoryNote heals a stale remapped memo_local_* ID by falling back to tag lookup", async () => {
+    const opened: string[] = [];
+    const { context, notebooks, notes } = createMockContext({
+      scanImpl: async () => ({
+        scannedAt: "2026-12-22T06:20:00.000Z",
+        sessions: [],
+        skippedCount: 0,
+        truncated: false,
+        warnings: [],
+      }),
+    });
+
+    notebooks.push({ id: "nb_remote_1", parentId: null, name: "AI Memory", memoCount: 1 });
+    notes.set("memo_remote_user", {
+      id: "memo_remote_user",
+      notebookId: "nb_remote_1",
+      title: "AI User Profile",
+      contentMarkdown: "# Profile",
+      tags: [USER_NOTE_TAG],
+      revision: 1,
+      contentHash: "hash-1",
+      updatedAt: "2026-12-22T06:18:36.226Z",
+    });
+    context.ui.openNote = async (noteId) => {
+      if (!notes.has(noteId)) throw new Error("Note not found");
+      opened.push(noteId);
+    };
+
+    await savePluginState(context, {
+      userNoteId: "memo_local_stale",
+      memoryNoteId: null,
+      lastSyncedAt: "2026-12-22T06:18:36.226Z",
+      lastRun: null,
+    });
+
+    const didOpen = await openManagedMemoryNote(context, "user");
+    expect(didOpen).toBe(true);
+    expect(opened).toEqual(["memo_remote_user"]);
+    const healedState = await loadPluginState(context);
+    expect(healedState.userNoteId).toBe("memo_remote_user");
   });
 });

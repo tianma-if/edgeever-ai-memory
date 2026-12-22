@@ -62,11 +62,16 @@ export const savePluginState = async (
   await context.storage.set(MEMORY_STATE_STORAGE_KEY, state);
 };
 
-const ensureTargetNotebook = async (context: PluginContext, notebookName: string): Promise<string> => {
+const findTargetNotebook = async (context: PluginContext, notebookName: string): Promise<string | null> => {
   const notebooks = await context.notebooks.list();
   const normalized = notebookName.trim().toLowerCase();
   const matched = notebooks.find((item) => item.name.trim().toLowerCase() === normalized);
-  if (matched) return matched.id;
+  return matched?.id ?? null;
+};
+
+const ensureTargetNotebook = async (context: PluginContext, notebookName: string): Promise<string> => {
+  const existingId = await findTargetNotebook(context, notebookName);
+  if (existingId) return existingId;
   const created = await context.notebooks.create({ name: notebookName.trim() });
   return created.id;
 };
@@ -74,7 +79,7 @@ const ensureTargetNotebook = async (context: PluginContext, notebookName: string
 const resolveExistingNote = async (
   context: PluginContext,
   boundNoteId: string | null,
-  notebookId: string,
+  notebookId: string | null,
   noteTitle: string,
   tag: string,
   excludeNoteId?: string | null,
@@ -83,9 +88,11 @@ const resolveExistingNote = async (
     try {
       return await context.notes.get(boundNoteId);
     } catch {
-      // Bound note may have been deleted; fall through to search by tag/title.
+      // Bound note may have been deleted or remapped from a local temporary ID;
+      // fall through to search by tag/title.
     }
   }
+  if (!notebookId) return null;
   const byTag = await context.notes.query({
     notebookId,
     tags: [tag],
@@ -102,12 +109,51 @@ const resolveExistingNote = async (
   }
 };
 
+export const openManagedMemoryNote = async (
+  context: PluginContext,
+  role: MemoryNoteRole,
+): Promise<boolean> => {
+  const [state, prefs] = await Promise.all([
+    loadPluginState(context),
+    loadPreferences(context),
+  ]);
+  const boundNoteId = role === "user" ? state.userNoteId : state.memoryNoteId;
+  const otherNoteId = role === "user" ? state.memoryNoteId : state.userNoteId;
+  if (boundNoteId) {
+    try {
+      await context.ui.openNote(boundNoteId);
+      return true;
+    } catch {
+      // Stored note ID may be a stale local temporary ID (e.g. memo_local_*)
+      // that was remapped after background sync; resolve by notebook + tag.
+    }
+  }
+
+  const notebookId = await findTargetNotebook(context, prefs.notebookName);
+  const resolved = await resolveExistingNote(
+    context,
+    null,
+    notebookId,
+    role === "user" ? prefs.userNoteTitle : prefs.memoryNoteTitle,
+    role === "user" ? USER_NOTE_TAG : MEMORY_NOTE_TAG,
+    otherNoteId,
+  );
+  if (!resolved) return false;
+
+  const nextState: MemoryPluginState = role === "user"
+    ? { ...state, userNoteId: resolved.id }
+    : { ...state, memoryNoteId: resolved.id };
+  await savePluginState(context, nextState);
+  await context.ui.openNote(resolved.id);
+  return true;
+};
+
 const upsertMemoryNote = async (
   context: PluginContext,
   input: {
     role: MemoryNoteRole;
     existingNote: PluginNote | null;
-    notebookId: string;
+    resolveNotebookId: () => Promise<string>;
     title: string;
     tag: string;
     rawModelOutput: string;
@@ -142,8 +188,9 @@ const upsertMemoryNote = async (
     return { note: updatedNote, updated: true };
   }
 
+  const notebookId = await input.resolveNotebookId();
   const createdNote = await context.notes.create({
-    notebookId: input.notebookId,
+    notebookId,
     title: input.title,
     contentMarkdown: finalMarkdown,
     tags: [input.tag],
@@ -245,11 +292,15 @@ export const runMemorySync = async (
   }
 
   try {
-    const notebookId = await ensureTargetNotebook(context, prefs.notebookName);
+    // Only read the existing notebook before AI runs. Creating a brand-new local
+    // notebook before long-running AI calls lets desktop background sync remap
+    // its temporary `nb_local_*` ID before notes are written, and would also
+    // leave behind an empty notebook if AI generation fails.
+    const initialNotebookId = await findTargetNotebook(context, prefs.notebookName);
     const existingUserNote = await resolveExistingNote(
       context,
       state.userNoteId,
-      notebookId,
+      initialNotebookId,
       prefs.userNoteTitle,
       USER_NOTE_TAG,
       state.memoryNoteId,
@@ -257,7 +308,7 @@ export const runMemorySync = async (
     const existingMemoryNote = await resolveExistingNote(
       context,
       state.memoryNoteId,
-      notebookId,
+      initialNotebookId,
       prefs.memoryNoteTitle,
       MEMORY_NOTE_TAG,
       existingUserNote?.id ?? state.userNoteId,
@@ -283,6 +334,10 @@ export const runMemorySync = async (
     }
 
     const activeSources = [...new Set(scanResult.sessions.map((item) => item.source))];
+    // Re-resolve the target notebook right before each note creation so any
+    // background sync remap (`nb_local_*` -> remote ID) between AI calls is
+    // picked up automatically.
+    const resolveNotebookId = () => ensureTargetNotebook(context, prefs.notebookName);
 
     // 1. Update USER profile note (low-frequency; skips write completely on NO_CHANGES)
     const userPrompt = buildUserProfilePrompt({
@@ -302,7 +357,7 @@ export const runMemorySync = async (
     const userResult = await upsertMemoryNote(context, {
       role: "user",
       existingNote: existingUserNote,
-      notebookId,
+      resolveNotebookId,
       title: prefs.userNoteTitle,
       tag: USER_NOTE_TAG,
       rawModelOutput: userGenerated.text,
@@ -330,7 +385,7 @@ export const runMemorySync = async (
     const memoryResult = await upsertMemoryNote(context, {
       role: "memory",
       existingNote: existingMemoryNote,
-      notebookId,
+      resolveNotebookId,
       title: prefs.memoryNoteTitle,
       tag: MEMORY_NOTE_TAG,
       rawModelOutput: memoryGenerated.text,

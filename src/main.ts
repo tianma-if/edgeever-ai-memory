@@ -1,5 +1,5 @@
 import type { EdgeEverPlugin, PluginContext } from "./edgeever";
-import { loadPluginState, runMemorySync, type SyncMemoryResult } from "./memory-sync";
+import { openManagedMemoryNote, runMemorySync, type SyncMemoryResult } from "./memory-sync";
 import { registerMemoryPanel } from "./panel";
 import { buildDailyCronExpression, loadPreferences, SETTING_KEYS } from "./settings";
 
@@ -73,24 +73,20 @@ const plugin: EdgeEverPlugin = {
         id: OPEN_USER_NOTE_COMMAND_ID,
         title: "AI 记忆：打开用户画像笔记 (USER)",
         run: async () => {
-          const state = await loadPluginState(context);
-          if (!state.userNoteId) {
+          const opened = await openManagedMemoryNote(context, "user");
+          if (!opened) {
             context.ui.showNotice("尚未生成用户画像笔记（USER），请先执行一次扫描整合。");
-            return;
           }
-          await context.ui.openNote(state.userNoteId);
         },
       }),
       context.commands.register({
         id: OPEN_MEMORY_NOTE_COMMAND_ID,
         title: "AI 记忆：打开长期记忆笔记 (MEMORY)",
         run: async () => {
-          const state = await loadPluginState(context);
-          if (!state.memoryNoteId) {
+          const opened = await openManagedMemoryNote(context, "memory");
+          if (!opened) {
             context.ui.showNotice("尚未生成长期记忆笔记（MEMORY），请先执行一次扫描整合。");
-            return;
           }
-          await context.ui.openNote(state.memoryNoteId);
         },
       }),
       registerMemoryPanel(context, {
