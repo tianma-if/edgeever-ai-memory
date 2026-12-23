@@ -2,14 +2,14 @@
   "type": "plugin",
   "id": "org.edgeever.plugins.ai-memory",
   "name": "EdgeEver AI Memory",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "apiVersion": "2",
   "settingsUi": "host",
-  "description": "Scans local Claude Code, Codex, and Antigravity sessions daily and maintains separate User Profile (USER) and Long-Term Memory (MEMORY) notes in EdgeEver.",
+  "description": "Unify your long-term memory across AI tools so switching models or starting a new chat never means starting from scratch. Automatically distills your preferences, project decisions, and lessons from Claude Code, Codex, and Antigravity into editable, synced EdgeEver notes you own and can share with any AI.",
   "locales": {
     "zh-CN": {
       "name": "EdgeEver AI 记忆",
-      "description": "每日自动扫描本机 Claude Code、Codex 与 Antigravity 会话记录，分别维护「用户画像（USER）」与「长期记忆（MEMORY）」两篇 Markdown 笔记。"
+      "description": "打通各家 AI 的长期记忆，换模型、换工具或新开对话，都不必再从头自我介绍。自动将 Claude Code、Codex 与 Antigravity 中的偏好、项目决策与经验沉淀为你的 EdgeEver 笔记，随时可看可改、多端同步，并可共享给其他 AI。"
     }
   },
   "author": "tianma-if",

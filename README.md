@@ -2,7 +2,15 @@
 
 [简体中文](README.zh-CN.md)
 
-An EdgeEver desktop plugin that scans local AI Agent session histories daily (**Claude Code**, **Codex**, and **Antigravity**) and maintains **two dedicated Markdown memory notes** inside EdgeEver—inspired by Hermes Agent's `USER.md` + `MEMORY.md` separation.
+**Unify your long-term memory across AI tools so switching models or starting a new chat never means starting from scratch.**
+
+EdgeEver AI Memory is an EdgeEver desktop plugin that automatically distills your preferences, project decisions, and lessons from local **Claude Code**, **Codex**, and **Antigravity** sessions into editable, synced Markdown notes in EdgeEver—giving you full ownership, revision history, and cross-AI sharing via EdgeEver MCP.
+
+## Why Use It
+
+- **Stop repeating yourself**: Switch models, tools, or chat threads without re-explaining your role, communication style, technical preferences, or active project context.
+- **Transparent and yours to own**: Your memory lives as plain Markdown notes in your EdgeEver workspace—easy to inspect, edit, sync across devices, and roll back via revision history instead of being trapped in one vendor's black box.
+- **Reusable across AI tools**: Connect any MCP-compatible AI assistant to EdgeEver so every tool benefits from the same up-to-date memory.
 
 ## Why Two Notes?
 

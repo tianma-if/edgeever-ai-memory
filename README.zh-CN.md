@@ -2,7 +2,15 @@
 
 [English](README.md)
 
-一款面向 EdgeEver 桌面端的插件：每天自动只读扫描本机常见 AI Agent（**Claude Code**、**Codex**、**Antigravity**）的新增会话记录，并借鉴 Hermes Agent 的 `USER.md` + `MEMORY.md` 双层设计，在 EdgeEver 中分别维护**两篇独立的 Markdown 长期记忆笔记**。
+**打通各家 AI 的长期记忆，换模型、换工具或新开对话，都不必再从头自我介绍。**
+
+EdgeEver AI 记忆是一款面向 EdgeEver 桌面端的插件：自动将本机 **Claude Code**、**Codex** 与 **Antigravity** 对话中的个人偏好、项目决策与踩坑经验沉淀为属于你的 EdgeEver Markdown 笔记——随时可看可改、多端同步、带版本历史，还可通过 EdgeEver MCP 共享给其他 AI 继续使用，让你的 AI 记忆真正属于你自己。
+
+## 你能获得什么
+
+- **不再重复交代背景**：换工具、换模型或新开窗口时，不用反复解释你的角色、沟通习惯、技术偏好与项目现状。
+- **透明掌控，拒绝黑盒**：记忆直接存放在你的 EdgeEver 笔记本中，随时翻看、手动修正或按版本历史回退，不再被单一 AI 平台锁死。
+- **跨工具共享反哺**：搭配 EdgeEver Remote MCP，任意支持 MCP 的 AI 助手都能读取这份长期记忆，越用越懂你。
 
 ## 为什么拆成两篇笔记？
 

@@ -43,7 +43,7 @@ export const registerMemoryPanel = (
       shell.set({
         header: {
           title: "EdgeEver AI Memory",
-          description: scheduleInfo || "Daily local AI agent session consolidation (USER + MEMORY)",
+          description: scheduleInfo || "打通各家 AI 的长期记忆，将偏好与项目经验沉淀为你的 EdgeEver 笔记",
           actions: [
             { id: "sync-now", label: busy ? "整合中..." : "立即增量整合", variant: "primary" as const, disabled: busy },
           ],
