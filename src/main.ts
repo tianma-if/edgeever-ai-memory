@@ -31,27 +31,15 @@ const plugin: EdgeEverPlugin = {
   activate(context) {
     let activeSync: Promise<SyncMemoryResult> | null = null;
 
-    const executeSync = async (options?: { rescanWindow?: boolean; silent?: boolean }): Promise<SyncMemoryResult> => {
-      if (activeSync) return activeSync;
-      activeSync = runMemorySync(context, { rescanWindow: options?.rescanWindow }).finally(() => {
-        activeSync = null;
-      });
+    const executeSync = async (options?: { rescanWindow?: boolean; throwOnFailure?: boolean }): Promise<SyncMemoryResult> => {
+      if (!activeSync) {
+        activeSync = runMemorySync(context, { rescanWindow: options?.rescanWindow }).finally(() => {
+          activeSync = null;
+        });
+      }
       const result = await activeSync;
-      if (!options?.silent) {
-        const { summary } = result;
-        if (summary.status === "updated") {
-          const updatedTargets = [
-            ...(summary.userUpdated ? ["USER"] : []),
-            ...(summary.memoryUpdated ? ["MEMORY"] : []),
-          ].join(" + ");
-          context.ui.showNotice(`AI 记忆已更新（${updatedTargets}）：共整合 ${summary.scannedSessions} 条新会话。`);
-        } else if (summary.status === "no-changes") {
-          context.ui.showNotice(`已扫描 ${summary.scannedSessions} 条新会话，未发现需写入的新长期记忆。`);
-        } else if (summary.status === "no-new-sessions") {
-          context.ui.showNotice("本次扫描未发现新的 AI Agent 会话。");
-        } else {
-          context.ui.showNotice(`AI 记忆整合失败：${summary.errorMessage ?? "未知错误"}`);
-        }
+      if (options?.throwOnFailure && result.summary.status === "failed") {
+        throw new Error(result.summary.errorMessage ?? "AI 记忆整合失败");
       }
       return result;
     };
@@ -61,7 +49,7 @@ const plugin: EdgeEverPlugin = {
         id: SYNC_COMMAND_ID,
         title: "AI 记忆：立即扫描并整合",
         run: async () => {
-          await executeSync();
+          await executeSync({ throwOnFailure: true });
         },
       }),
       context.commands.register({

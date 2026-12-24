@@ -2,7 +2,7 @@
   "type": "plugin",
   "id": "org.edgeever.plugins.ai-memory",
   "name": "EdgeEver AI Memory",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "apiVersion": "2",
   "settingsUi": "host",
   "description": "Unify your long-term memory across AI tools so switching models or starting a new chat never means starting from scratch. Automatically distills your preferences, project decisions, and lessons from Claude Code, Codex, and Antigravity into editable, synced EdgeEver notes you own and can share with any AI.",
