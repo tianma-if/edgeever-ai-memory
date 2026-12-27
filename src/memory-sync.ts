@@ -254,10 +254,30 @@ export const runMemorySync = async (
     ? state.lastSyncedAt
     : new Date(now().getTime() - prefs.initialLookbackHours * 60 * 60 * 1000).toISOString();
 
+  let effectiveSources = prefs.sources;
+  const hostWarnings: string[] = [];
+  try {
+    const hostSources = await context.agentSessions.listSources();
+    if (hostSources.length > 0) {
+      const supported = new Set(hostSources.map((item) => item.source));
+      effectiveSources = prefs.sources.filter((source) => supported.has(source));
+      const unsupported = prefs.sources.filter((source) => !supported.has(source));
+      if (unsupported.length > 0) {
+        hostWarnings.push(`Skipped sources unsupported by this EdgeEver desktop version: ${unsupported.join(", ")}`);
+      }
+    }
+  } catch {
+    // Let scan() surface HOST_UPGRADE_REQUIRED or desktop bridge errors directly.
+  }
+
+  if (effectiveSources.length === 0) {
+    return persistFailure("None of the enabled AI agent sources are supported by this EdgeEver desktop version. Please upgrade the desktop app.");
+  }
+
   let scanResult;
   try {
     scanResult = await context.agentSessions.scan({
-      sources: prefs.sources,
+      sources: effectiveSources,
       since,
       maxSessions: 60,
       maxMessagesPerSession: 40,
@@ -268,19 +288,21 @@ export const runMemorySync = async (
     return persistFailure(error instanceof Error ? error.message : String(error));
   }
 
+  const combinedWarnings = [...hostWarnings, ...scanResult.warnings];
+
   if (scanResult.sessions.length === 0) {
     const summary: MemorySyncRunSummary = {
       ranAt,
       status: "no-new-sessions",
       scannedSessions: 0,
-      sourcesUsed: prefs.sources,
+      sourcesUsed: effectiveSources,
       userNoteId: state.userNoteId,
       userNoteTitle: prefs.userNoteTitle,
       userUpdated: false,
       memoryNoteId: state.memoryNoteId,
       memoryNoteTitle: prefs.memoryNoteTitle,
       memoryUpdated: false,
-      warnings: scanResult.warnings,
+      warnings: combinedWarnings,
     };
     const nextState: MemoryPluginState = {
       ...state,
@@ -407,7 +429,7 @@ export const runMemorySync = async (
       memoryNoteId: memoryResult.note?.id ?? state.memoryNoteId,
       memoryNoteTitle: memoryResult.note?.title ?? prefs.memoryNoteTitle,
       memoryUpdated: memoryResult.updated,
-      warnings: scanResult.warnings,
+      warnings: combinedWarnings,
     };
     const nextState: MemoryPluginState = {
       userNoteId: summary.userNoteId,

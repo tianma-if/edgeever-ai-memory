@@ -6,7 +6,7 @@ describe("manifest.json", () => {
     const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
     expect(manifest.type).toBe("plugin");
     expect(manifest.id).toBe("org.edgeever.plugins.ai-memory");
-    expect(manifest.version).toBe("0.2.4");
+    expect(manifest.version).toBe("0.3.0");
     expect(manifest.apiVersion).toBe("2");
     expect(manifest.settingsUi).toBe("host");
     expect(manifest.entry).toBe("./main.js");
@@ -31,6 +31,9 @@ describe("manifest.json", () => {
       { key: "sources.claude-code", group: "sources", icon: "agent:claude-code" },
       { key: "sources.codex", group: "sources", icon: "agent:codex" },
       { key: "sources.antigravity", group: "sources", icon: "agent:antigravity" },
+      { key: "sources.hermes-agent", group: "sources", icon: "agent:hermes-agent" },
+      { key: "sources.workbuddy", group: "sources", icon: "agent:workbuddy" },
+      { key: "sources.deepseek-harness", group: "sources", icon: "agent:deepseek-harness" },
     ]);
   });
 });

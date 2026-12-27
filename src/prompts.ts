@@ -12,6 +12,9 @@ export const SOURCE_LABELS: Record<AgentSessionSource, string> = {
   "claude-code": "Claude Code",
   codex: "Codex",
   antigravity: "Antigravity",
+  "hermes-agent": "Hermes Agent",
+  workbuddy: "WorkBuddy",
+  "deepseek-harness": "DeepSeek Harness",
 };
 
 export const formatSessionForPrompt = (session: AgentSessionRecord): string => {

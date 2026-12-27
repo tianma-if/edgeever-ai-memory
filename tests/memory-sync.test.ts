@@ -331,4 +331,27 @@ describe("runMemorySync (dual USER + MEMORY notes)", () => {
     const healedState = await loadPluginState(context);
     expect(healedState.userNoteId).toBe("memo_remote_user");
   });
+
+  test("filters enabled sources to host-supported sources for backward compatibility with older desktop hosts", async () => {
+    const { context, scanCalls } = createMockContext({
+      scanImpl: async () => ({
+        scannedAt: "2026-12-27T04:00:00.000Z",
+        sessions: [],
+        skippedCount: 0,
+        truncated: false,
+        warnings: [],
+      }),
+    });
+
+    context.agentSessions!.listSources = async () => [
+      { source: "claude-code", available: true, rootPath: "/Users/dev/.claude/projects", sessionCount: 1, latestUpdatedAt: null },
+      { source: "codex", available: true, rootPath: "/Users/dev/.codex/sessions", sessionCount: 1, latestUpdatedAt: null },
+      { source: "antigravity", available: false, rootPath: null, sessionCount: 0, latestUpdatedAt: null },
+    ];
+
+    const result = await runMemorySync(context, { now: () => new Date("2026-12-27T04:00:00.000Z") });
+    expect(result.summary.status).toBe("no-new-sessions");
+    expect(scanCalls[0]?.sources).toEqual(["claude-code", "codex", "antigravity"]);
+    expect(result.summary.warnings.some((warning) => warning.includes("hermes-agent"))).toBe(true);
+  });
 });

@@ -1,4 +1,10 @@
-export type AgentSessionSource = "claude-code" | "codex" | "antigravity";
+export type AgentSessionSource =
+  | "claude-code"
+  | "codex"
+  | "antigravity"
+  | "hermes-agent"
+  | "workbuddy"
+  | "deepseek-harness";
 
 export interface AgentSessionSourceStatus {
   source: AgentSessionSource;

@@ -4,7 +4,7 @@
 
 **Unify your long-term memory across AI tools so switching models or starting a new chat never means starting from scratch.**
 
-EdgeEver AI Memory is an EdgeEver desktop plugin that automatically distills your preferences, project decisions, and lessons from local **Claude Code**, **Codex**, and **Antigravity** sessions into editable, synced Markdown notes in EdgeEver—giving you full ownership, revision history, and cross-AI sharing via EdgeEver MCP.
+EdgeEver AI Memory is an EdgeEver desktop plugin that automatically distills your preferences, project decisions, and lessons from local **Claude Code**, **Codex**, **Antigravity**, **Hermes Agent**, **WorkBuddy**, and **DeepSeek Harness** sessions into editable, synced Markdown notes in EdgeEver—giving you full ownership, revision history, and cross-AI sharing via EdgeEver MCP.
 
 ## Why Use It
 

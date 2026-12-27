@@ -78,7 +78,7 @@ export const registerMemoryPanel = (
         : sources.map((item) => `
             <div class="ee-mem-source">
               <div class="ee-mem-source-head">
-                <span class="ee-mem-source-name">${escapeHtml(SOURCE_LABELS[item.source])}</span>
+                <span class="ee-mem-source-name">${escapeHtml(SOURCE_LABELS[item.source] ?? item.source)}</span>
                 <span class="ee-mem-pill ${item.available ? "is-ready" : ""}">${item.available ? "已检测到" : "未检测到"}</span>
               </div>
               <div class="ee-mem-source-meta">

@@ -2,14 +2,14 @@
   "type": "plugin",
   "id": "org.edgeever.plugins.ai-memory",
   "name": "EdgeEver AI Memory",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "apiVersion": "2",
   "settingsUi": "host",
-  "description": "Unify your long-term memory across AI tools so switching models or starting a new chat never means starting from scratch. Automatically distills your preferences, project decisions, and lessons from Claude Code, Codex, and Antigravity into editable, synced EdgeEver notes you own and can share with any AI.",
+  "description": "Unify your long-term memory across AI tools so switching models or starting a new chat never means starting from scratch. Automatically distills your preferences, project decisions, and lessons from Claude Code, Codex, Antigravity, Hermes Agent, WorkBuddy, and DeepSeek Harness into editable, synced EdgeEver notes you own and can share with any AI.",
   "locales": {
     "zh-CN": {
       "name": "EdgeEver AI 记忆",
-      "description": "打通各家 AI 的长期记忆，换模型、换工具或新开对话，都不必再从头自我介绍。自动将 Claude Code、Codex 与 Antigravity 中的偏好、项目决策与经验沉淀为你的 EdgeEver 笔记，随时可看可改、多端同步，并可共享给其他 AI。"
+      "description": "打通各家 AI 的长期记忆，换模型、换工具或新开对话，都不必再从头自我介绍。自动将 Claude Code、Codex、Antigravity、Hermes Agent、WorkBuddy 与 DeepSeek Harness 中的偏好、项目决策与经验沉淀为你的 EdgeEver 笔记，随时可看可改、多端同步，并可共享给其他 AI。"
     }
   },
   "author": "tianma-if",
@@ -72,6 +72,51 @@
           "zh-CN": {
             "label": "Antigravity",
             "description": "只读扫描 ~/.gemini/antigravity/brain 下的会话日志。"
+          }
+        }
+      },
+      {
+        "key": "sources.hermes-agent",
+        "group": "sources",
+        "icon": "agent:hermes-agent",
+        "type": "boolean",
+        "label": "Hermes Agent",
+        "description": "Read-only scan of ~/.hermes/state.db and profile session databases.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "Hermes Agent",
+            "description": "只读扫描 ~/.hermes/state.db 及各配置会话数据库。"
+          }
+        }
+      },
+      {
+        "key": "sources.workbuddy",
+        "group": "sources",
+        "icon": "agent:workbuddy",
+        "type": "boolean",
+        "label": "WorkBuddy",
+        "description": "Read-only scan of ~/.workbuddy-ai/projects and ~/.workbuddy/projects JSONL sessions.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "WorkBuddy",
+            "description": "只读扫描 ~/.workbuddy-ai/projects 与 ~/.workbuddy/projects 下的 JSONL 会话记录。"
+          }
+        }
+      },
+      {
+        "key": "sources.deepseek-harness",
+        "group": "sources",
+        "icon": "agent:deepseek-harness",
+        "type": "boolean",
+        "label": "DeepSeek Harness",
+        "description": "Read-only scan of ~/.dsh/sessions JSONL and Zstandard archives.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "DeepSeek Harness",
+            "description": "只读扫描 ~/.dsh/sessions 下的 JSONL 及 Zstandard 压缩会话。"
           }
         }
       },

@@ -4,7 +4,7 @@
 
 **打通各家 AI 的长期记忆，换模型、换工具或新开对话，都不必再从头自我介绍。**
 
-EdgeEver AI 记忆是一款面向 EdgeEver 桌面端的插件：自动将本机 **Claude Code**、**Codex** 与 **Antigravity** 对话中的个人偏好、项目决策与踩坑经验沉淀为属于你的 EdgeEver Markdown 笔记——随时可看可改、多端同步、带版本历史，还可通过 EdgeEver MCP 共享给其他 AI 继续使用，让你的 AI 记忆真正属于你自己。
+EdgeEver AI 记忆是一款面向 EdgeEver 桌面端的插件：自动将本机 **Claude Code**、**Codex**、**Antigravity**、**Hermes Agent**、**WorkBuddy** 与 **DeepSeek Harness** 对话中的个人偏好、项目决策与踩坑经验沉淀为属于你的 EdgeEver Markdown 笔记——随时可看可改、多端同步、带版本历史，还可通过 EdgeEver MCP 共享给其他 AI 继续使用，让你的 AI 记忆真正属于你自己。
 
 ## 你能获得什么
 

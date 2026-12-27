@@ -4,6 +4,9 @@ export const SETTING_KEYS = {
   sourceClaudeCode: "sources.claude-code",
   sourceCodex: "sources.codex",
   sourceAntigravity: "sources.antigravity",
+  sourceHermesAgent: "sources.hermes-agent",
+  sourceWorkBuddy: "sources.workbuddy",
+  sourceDeepSeekHarness: "sources.deepseek-harness",
   autoEnabled: "memory.auto-enabled",
   syncTime: "memory.sync-time",
   notebookName: "memory.notebook-name",
@@ -31,7 +34,14 @@ export interface MemoryPreferences {
 }
 
 export const DEFAULT_PREFERENCES: MemoryPreferences = {
-  sources: ["claude-code", "codex", "antigravity"],
+  sources: [
+    "claude-code",
+    "codex",
+    "antigravity",
+    "hermes-agent",
+    "workbuddy",
+    "deepseek-harness",
+  ],
   autoEnabled: true,
   syncTime: "23:00",
   notebookName: "AI Memory",
@@ -68,6 +78,9 @@ export const loadPreferences = async (context: Pick<PluginContext, "settings">):
     claudeEnabled,
     codexEnabled,
     antigravityEnabled,
+    hermesEnabled,
+    workbuddyEnabled,
+    deepseekHarnessEnabled,
     autoEnabled,
     syncTime,
     notebookName,
@@ -81,6 +94,9 @@ export const loadPreferences = async (context: Pick<PluginContext, "settings">):
     context.settings.get(SETTING_KEYS.sourceClaudeCode),
     context.settings.get(SETTING_KEYS.sourceCodex),
     context.settings.get(SETTING_KEYS.sourceAntigravity),
+    context.settings.get(SETTING_KEYS.sourceHermesAgent),
+    context.settings.get(SETTING_KEYS.sourceWorkBuddy),
+    context.settings.get(SETTING_KEYS.sourceDeepSeekHarness),
     context.settings.get(SETTING_KEYS.autoEnabled),
     context.settings.get(SETTING_KEYS.syncTime),
     context.settings.get(SETTING_KEYS.notebookName),
@@ -96,6 +112,9 @@ export const loadPreferences = async (context: Pick<PluginContext, "settings">):
   if (claudeEnabled !== false) sources.push("claude-code");
   if (codexEnabled !== false) sources.push("codex");
   if (antigravityEnabled !== false) sources.push("antigravity");
+  if (hermesEnabled !== false) sources.push("hermes-agent");
+  if (workbuddyEnabled !== false) sources.push("workbuddy");
+  if (deepseekHarnessEnabled !== false) sources.push("deepseek-harness");
 
   const resolvedLanguage: MemoryLanguage = language === "en" ? "en" : "zh-CN";
   const resolvedNotebook = typeof notebookName === "string" && notebookName.trim()
